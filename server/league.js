@@ -61,6 +61,11 @@ export async function leagueSummary(saves, now = Date.now()) {
         signedUp: rows.length, lastDay: rows.filter((r) => Number(r.at) > now - 86400000).length,
         // This weekend's table: clubs on it and matches played (results in, plus ones started and not finished)
         onTable: table.length, played: table.reduce((n, r) => n + (Number(r.p) || 0), 0),
+        won: table.reduce((n, r) => n + (Number(r.w) || 0), 0),
+        drawn: table.reduce((n, r) => n + (Number(r.d) || 0), 0),
+        lost: table.reduce((n, r) => n + (Number(r.l) || 0), 0),
+        // The table as players see it (club names and lines only)
+        top: [...table].sort(tableOrder).slice(0, 20).map((r) => ({ name: r.name, p: r.p, w: r.w, d: r.d, l: r.l, gf: r.gf, ga: r.ga, pts: r.pts })),
       }
     } catch { out[mode] = null }
   }
