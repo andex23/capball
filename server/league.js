@@ -8,7 +8,7 @@
  * loss stands: one go at each fixture.
  */
 import { createHash } from 'node:crypto'
-import { FIXTURES, LEFT_EARLY, cleanResult, lineFor, tableOrder, openFixtures, acceptsResults, leagueKey } from '../src/game/leagueRules.js'
+import { FIXTURES, LEFT_EARLY, cleanResult, lineFor, tableOrder, openFixtures, acceptsResults, leagueKey, lastLeagueKey } from '../src/game/leagueRules.js'
 
 const fail = (code) => { throw new Error(code) }
 export const leagueHash = (playerId) => createHash('sha256').update(`wkd:${playerId}`).digest('hex').slice(0, 12)
@@ -57,6 +57,8 @@ export async function leagueSummary(saves, now = Date.now()) {
     try {
       const rows = Object.values(cleanSignup((await webSaves(saves)('get', mode, SIGNUP))?.data).rows)
       const table = Object.values(cleanTable((await webSaves(saves)('get', mode, tableKey(leagueKey(now))))?.data).rows)
+      const lastKey = lastLeagueKey(now)
+      const lastTable = Object.values(cleanTable((await webSaves(saves)('get', mode, tableKey(lastKey)))?.data).rows)
       out[mode] = {
         signedUp: rows.length, lastDay: rows.filter((r) => Number(r.at) > now - 86400000).length,
         // This weekend's table: clubs on it and matches played (results in, plus ones started and not finished)
@@ -66,6 +68,8 @@ export async function leagueSummary(saves, now = Date.now()) {
         lost: table.reduce((n, r) => n + (Number(r.l) || 0), 0),
         // The table as players see it (club names and lines only)
         top: [...table].sort(tableOrder).slice(0, 20).map((r) => ({ name: r.name, p: r.p, w: r.w, d: r.d, l: r.l, gf: r.gf, ga: r.ga, pts: r.pts })),
+        // The last finished weekend's final table
+        last: { key: lastKey, top: [...lastTable].sort(tableOrder).slice(0, 30).map((r) => ({ name: r.name, p: r.p, w: r.w, d: r.d, l: r.l, gf: r.gf, ga: r.ga, pts: r.pts })) },
       }
     } catch { out[mode] = null }
   }
