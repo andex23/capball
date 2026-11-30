@@ -31,7 +31,7 @@ function clean(raw) {
     // Weekend League champion: holds the Kingmaker until then (ms)
     kingmakerUntil: Number.isFinite(r.kingmakerUntil) ? r.kingmakerUntil : 0,
     // Weekend League finishes, newest first: { key (Friday), rank, players }
-    leagues: Array.isArray(r.leagues) ? r.leagues.filter((l) => l && typeof l.key === 'string' && Number.isSafeInteger(l.rank) && l.rank > 0).slice(0, 200).map((l) => ({ key: l.key.slice(0, 10), rank: l.rank, players: Number.isSafeInteger(l.players) ? l.players : 0 })) : [],
+    leagues: Array.isArray(r.leagues) ? r.leagues.filter((l) => l && typeof l.key === 'string' && Number.isSafeInteger(l.rank) && l.rank > 0).slice(0, 200).map((l) => ({ key: l.key.slice(0, 10), rank: l.rank, players: Number.isSafeInteger(l.players) ? l.players : 0, ...(l.placed === false ? { placed: false } : {}) })) : [],
     cups: Array.isArray(r.cups) ? r.cups.filter((c) => c && typeof c.key === 'string' && typeof c.name === 'string').slice(0, 200).map((c) => ({ key: c.key.slice(0, 10), name: c.name.slice(0, 24), id: typeof c.id === 'string' ? c.id.slice(0, 40) : null, date: String(c.date || '').slice(0, 10) })) : [],
   }
 }
@@ -140,19 +140,19 @@ export const useRewardsStore = create((set, get) => ({
    * the champion also gets the caps for 2nd, 3rd and the top ten. The champion
    * holds the Kingmaker for a week. Prize money goes to the career budget.
    */
-  leagueResult({ key, rank, players, pts, caps, money: prize = 0 }, now = new Date()) {
+  leagueResult({ key, rank, players, pts, caps, money: prize = 0, placed = true }, now = new Date()) {
     const id = `league:${key}`
     if (get().news.some((n) => n.id === id)) return false
     let s = { ...get() }
     const fresh = (caps || []).filter((c) => c !== 'kingmaker' && !s.caps.includes(c))
     if (fresh.length) s.caps = [...s.caps, ...fresh]
-    if (rank === 1) s.kingmakerUntil = now.getTime() + 7 * 86400000
-    s.leagues = [{ key, rank, players: players || 0 }, ...s.leagues.filter((l) => l.key !== key)].slice(0, 200)
+    if (rank === 1 && placed) s.kingmakerUntil = now.getTime() + 7 * 86400000
+    s.leagues = [{ key, rank, players: players || 0, ...(placed ? {} : { placed: false }) }, ...s.leagues.filter((l) => l.key !== key)].slice(0, 200)
     if (prize) s = pay(prize, s)
     s.news = [{
       id,
-      title: rank === 1 ? 'You won the Weekend League!' : `Weekend League: you finished #${rank}`,
-      text: `#${rank} of ${players} with ${pts} points.${rank === 1 ? ' The Kingmaker is yours this week.' : ''}${fresh.length ? ` New caps: ${fresh.length}. Pick them in Edit team.` : ''}${prize ? ` +${money(prize)} into your club budget.` : ''}`,
+      title: rank === 1 && placed ? 'You won the Weekend League!' : `Weekend League: you finished #${rank}`,
+      text: `#${rank} of ${players} with ${pts} points.${rank === 1 && placed ? ' The Kingmaker is yours this week.' : ''}${placed ? '' : ' Play at least 5 matches to win a place prize.'}${fresh.length ? ` New caps: ${fresh.length}. Pick them in Edit team.` : ''}${prize ? ` +${money(prize)} into your club budget.` : ''}`,
       ...(fresh[0] ? { cap: fresh[0] } : {}),
       ...(prize ? { coins: prize } : {}),
       date: dayKey(now),

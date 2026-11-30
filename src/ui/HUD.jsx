@@ -254,6 +254,7 @@ function PauseMenu({ onClose }) {
         </>
       )}
       {gameMode === 'online' && platformHooks.leaveWarning?.() && <p className="t-warn t-note">{platformHooks.leaveWarning()}</p>}
+      {inLeaguePlay() && <p className="t-warn t-note">Leaving now counts as a 0–3 loss in the Weekend League.</p>}
       <button className="btn btn-danger btn-block" onClick={quit}><Icon name="exit" size={18} /> {gameMode === 'online' ? 'Leave match' : 'Quit to menu'}</button>
     </Modal>
   )

@@ -5,6 +5,7 @@
  */
 import { useState } from 'react'
 import CapPreview from './CapPreview'
+import { collectionCap } from '../game/collection'
 import Icon from './Icon'
 import './league.css'
 
@@ -59,7 +60,7 @@ export function LeagueFixtures({ fixtures, day, today, opensIn, onPlay, onDay, b
             <li key={i} data-state={state}>
               <span className="lg-no">{i + 1}</span>
               <CapPreview config={f.club} size={30} />
-              <span className="wk-club"><b>{f.club.name}</b><small>Hard</small></span>
+              <span className="wk-club"><b>{f.club.name}</b><small>{f.club.difficulty === 'medium' ? 'Medium' : 'Hard'}</small></span>
               <span className="wk-score">
                 {r ? <>{r.gf}–{r.ga}<em data-r={state}>{state === 'won' ? '+3' : state === 'drew' ? '+1' : '0'}</em></> : i === next ? 'Next ►' : '–'}
               </span>
@@ -114,24 +115,26 @@ export function MysteryCap({ size = 92 }) {
   )
 }
 
-export function LeaguePrizes({ champCap }) {
+export function LeaguePrizes() {
+  const king = collectionCap('kingmaker')
   return (
     <section className="wk-card lg-prizes" aria-label="Prizes">
       <div className="wk-card-h"><h2 className="display">Prizes</h2><span>Given out Monday</span></div>
       <div className="lg-champ">
-        {champCap ? <CapPreview config={champCap} size={92} /> : <MysteryCap />}
+        {king ? <CapPreview config={{ ...king, art: king.key, capNames: 'none' }} size={92} /> : <MysteryCap />}
         <div>
           <small>1st place</small>
-          <b>The Champion cap</b>
-          <p>{champCap ? 'One a weekend, dated.' : 'A one-of-a-kind custom cap, revealed soon.'} The gold cup in your cabinet and next to your name all week. ₦1m club money.</p>
+          <b>The Kingmaker</b>
+          <p>Yours to wear for a week. Plus Aláàfin, Edo Regalia and Ife Dynasty, the gold cup for your cabinet and ₦1m club money.</p>
         </div>
       </div>
       <ul className="lg-tiers">
-        <li><LeagueCup tier="silver" size={26} /><span><b>2nd</b> Silver cup for your cabinet · ₦500k</span></li>
-        <li><LeagueCup tier="bronze" size={26} /><span><b>3rd</b> Bronze cup for your cabinet · ₦250k</span></li>
-        <li><span className="lg-medal" aria-hidden>10</span><span><b>Top 10</b> A top-ten medal for your cabinet</span></li>
-        <li><Icon name="check" size={22} /><span><b>All 15 played</b> ₦100k</span></li>
+        <li><LeagueCup tier="silver" size={26} /><span><b>2nd</b> Aláàfin, Edo Regalia, Ife Dynasty · silver cup · ₦500k</span></li>
+        <li><LeagueCup tier="bronze" size={26} /><span><b>3rd</b> Edo Regalia, Ife Dynasty · bronze cup · ₦250k</span></li>
+        <li><span className="lg-medal" aria-hidden>10</span><span><b>Top 10</b> Ife Dynasty · a medal for your cabinet</span></li>
+        <li><Icon name="check" size={22} /><span><b>All 15 played</b> Nok Ember · ₦100k. <b>Unbeaten in all 15</b> Ukwu Gold</span></li>
       </ul>
+      <p className="muted wk-note" style={{ margin: 0 }}>Place prizes need at least 5 matches played.</p>
     </section>
   )
 }
@@ -180,7 +183,7 @@ export function LeagueMonday({ rank, players, tier, cap, champion, pts, money: p
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 /** Your Weekend League finishes as cabinet pieces: cups for the top three, a medal for the top ten. */
 export function cabinetFrom(leagues = []) {
-  const items = leagues.filter((l) => l.rank <= 10).map((l) => {
+  const items = leagues.filter((l) => l.rank <= 10 && l.placed !== false).map((l) => {
     const [, m, d] = l.key.split('-').map(Number)
     return { rank: l.rank, tier: ['', 'gold', 'silver', 'bronze'][l.rank] || null, date: `${d} ${MONTHS[m - 1]}` }
   })

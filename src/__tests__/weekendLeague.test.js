@@ -209,3 +209,33 @@ describe('Weekend League on the website', () => {
     expect(s.live.signedUp).toBe(1)
   })
 })
+
+describe('Weekend League from 4 December: levels and the prize minimum', () => {
+  it('builds from medium on Friday to hard on Sunday, and keeps last weekend on hard', async () => {
+    const { fixtureLevel } = await import('../game/leagueRules')
+    expect(Array.from({ length: 15 }, (_, i) => fixtureLevel('2026-12-04', i))).toEqual([
+      'medium', 'medium', 'medium', 'medium', 'medium',
+      'medium', 'medium', 'hard', 'hard', 'hard',
+      'hard', 'hard', 'hard', 'hard', 'hard',
+    ])
+    expect(new Set(Array.from({ length: 15 }, (_, i) => fixtureLevel('2026-11-27', i)))).toEqual(new Set(['hard']))
+    expect(leagueClubs('2026-12-04').map((c) => c.difficulty).slice(0, 6)).toEqual(['medium', 'medium', 'medium', 'medium', 'medium', 'medium'])
+    expect(leagueClubs('2026-11-27').every((c) => c.difficulty === 'hard')).toBe(true)
+  })
+  it('needs 5 matches for a place prize from 4 December, not before', async () => {
+    const { placePrizeEarned } = await import('../game/leagueRules')
+    expect(placePrizeEarned('2026-11-27', 1)).toBe(true)
+    expect(placePrizeEarned('2026-12-04', 4)).toBe(false)
+    expect(placePrizeEarned('2026-12-04', 5)).toBe(true)
+  })
+  it('gives no Kingmaker or cabinet trophy without enough matches', async () => {
+    const { useRewardsStore } = await import('../state/rewardsStore')
+    const { cabinetFrom } = await import('../ui/LeagueBits')
+    useRewardsStore.setState({ kingmakerUntil: 0, leagues: [], news: [] })
+    useRewardsStore.getState().leagueResult({ key: '2026-12-04', rank: 1, players: 9, pts: 3, caps: [], placed: false }, new Date('2026-12-07T09:00:00Z'))
+    const s = useRewardsStore.getState()
+    expect(s.kingmakerUntil).toBe(0)
+    expect(s.news[0].text).toMatch(/at least 5 matches/)
+    expect(cabinetFrom(s.leagues).items).toEqual([])
+  })
+})
