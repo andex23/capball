@@ -77,6 +77,22 @@ export function openFixtures(key, now = Date.now()) {
 /** Which day (0 Fri, 1 Sat, 2 Sun) a fixture belongs to. */
 export const fixtureDay = (i) => Math.floor(i / PER_DAY)
 
+/** From this weekend on: levels that build up over the weekend, and a minimum for place prizes. */
+export const LEVELS_FROM = '2026-12-04'
+export const PRIZE_MIN_PLAYED = 5
+
+/** How hard fixture i is: Friday medium, Saturday two medium then hard, Sunday hard. */
+export function fixtureLevel(key, i) {
+  if (!key || key < LEVELS_FROM) return 'hard'
+  const day = fixtureDay(i)
+  if (day === 0) return 'medium'
+  if (day === 1) return i % PER_DAY < 2 ? 'medium' : 'hard'
+  return 'hard'
+}
+
+/** Does a final place earn its prize? From LEVELS_FROM, only with at least PRIZE_MIN_PLAYED matches played. */
+export const placePrizeEarned = (key, played) => !key || key < LEVELS_FROM || played >= PRIZE_MIN_PLAYED
+
 /** Can a result for this weekend still be sent at `now`? */
 export function acceptsResults(key, now = Date.now()) {
   const w = leagueWindow(key)

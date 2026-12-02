@@ -17,6 +17,7 @@ import CapDesigns from '../ui/CapDesigns'
 import Icon from '../ui/Icon'
 import { KitEditor } from './TournamentSetupScreen'
 import { LeaguePrizes, MysteryCap, LeagueFixtures, LeagueTable, LeagueResultCard } from '../ui/LeagueBits'
+import { collectionCap } from '../game/collection'
 import '../ui/weekend.css'
 import '../ui/league.css'
 
@@ -46,7 +47,7 @@ export function Countdown() {
 export function HowItWorks() {
   return (
     <ul className="lg-how">
-      <li><b>15 matches</b> against the computer on hard, five a day, Friday to Sunday</li>
+      <li><b>15 matches</b> against the computer, five a day: medium on Friday, getting harder to hard by Sunday</li>
       <li><b>One club</b> for the whole weekend, on the best board in the game</li>
       <li><b>One go</b> at each match. Win 3, draw 1</li>
       <li><b>Top of the table</b> on Sunday night is champion</li>
@@ -116,6 +117,12 @@ function NotYet({ wins, signedIn }) {
   )
 }
 
+/** The champion's prize, on the poster. */
+function KingmakerCap({ size }) {
+  const king = collectionCap('kingmaker')
+  return king ? <CapPreview config={{ ...king, art: king.key, capNames: 'none' }} size={size} /> : <MysteryCap size={size} />
+}
+
 const LIVE_TABS = [['fixtures', 'Fixtures', 'ball'], ['table', 'Table', 'menu'], ['prizes', 'Prizes', 'trophy'], ['how', 'How it works', 'help']]
 const DAY_NAMES = ['Friday', 'Saturday', 'Sunday']
 
@@ -159,7 +166,7 @@ function LiveLeague({ joined, tab }) {
         </div>
         <div className="lg-compact-row">
           <div className="lg-club"><CapPreview config={joined.club} size={40} /><div><small>Your club</small><b>{joined.club.name}</b></div><span><Icon name="lock" size={12} /></span></div>
-          <div className="wk-prize-cap"><MysteryCap size={52} /><small>1st wins it</small></div>
+          <div className="wk-prize-cap"><KingmakerCap size={52} /><small>1st wins it</small></div>
         </div>
         <div className="lg-chase">{chase}{toPlay ? ` ${toPlay} to play now.` : ''}</div>
       </section>
@@ -225,7 +232,7 @@ export default function LeagueScreen() {
                   <span>The champion wears the <b>Kingmaker</b></span>
                 </div>
               </div>
-              <div className="wk-prize-cap"><MysteryCap size={64} /><small>1st wins it</small></div>
+              <div className="wk-prize-cap"><KingmakerCap size={64} /><small>1st wins it</small></div>
             </div>
           </section>
           {tab === 'club' && (joined ? <Joined club={joined.club} /> : signedIn && qualifies(wins) ? <Register wins={wins} /> : <NotYet wins={wins} signedIn={signedIn} />)}

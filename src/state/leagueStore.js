@@ -11,7 +11,7 @@ import { useLagosStore } from '../lagos/lagosStore'
 import { useSavedStore } from './savedMatch'
 import { useAccountStore } from './accountStore'
 import { useMatchStore, SCREEN } from './MatchStore'
-import { FIXTURES, LEFT_EARLY, FIRST_LEAGUE, leagueKey, lastLeagueKey, isLive, openFixtures, cleanResult, lineFor } from '../game/leagueRules'
+import { FIXTURES, LEFT_EARLY, FIRST_LEAGUE, leagueKey, lastLeagueKey, isLive, openFixtures, cleanResult, lineFor, placePrizeEarned } from '../game/leagueRules'
 import { capsForRank, capsForResults } from '../game/collection'
 import { useRewardsStore } from './rewardsStore'
 import { leagueClubs } from '../game/leagueClubs'
@@ -135,7 +135,7 @@ export const useLeagueStore = create((set, get) => ({
       teamConfig: { team1: mine, team2: { ...club } },
       gameMode: 'ai',
       aiTeam: 'team2',
-      aiDifficulty: 'hard',
+      aiDifficulty: club.difficulty || 'hard',
       matchDuration: LEAGUE_MATCH_SECONDS,
       goalTarget: null,
       chosenTeam1Side: 'left',
@@ -206,9 +206,12 @@ export const useLeagueStore = create((set, get) => ({
       const me = r.me
       if (!me) return
       const results = Array.from({ length: FIXTURES }, (_, i) => (r.results?.[i] ? cleanResult(r.results[i]) : null))
-      const caps = [...new Set([...capsForRank(me.rank), ...capsForResults(results)])]
-      const prize = (me.rank === 1 ? 100 : me.rank === 2 ? 50 : me.rank === 3 ? 25 : 0) + (results.filter(Boolean).length === FIXTURES ? 10 : 0)
-      useRewardsStore.getState().leagueResult({ key, rank: me.rank, players: r.players, pts: me.pts, caps, money: prize })
+      const played = results.filter(Boolean).length
+      // A place prize needs enough matches played (from LEVELS_FROM); the feats stand on their own
+      const placed = placePrizeEarned(key, played)
+      const caps = [...new Set([...(placed ? capsForRank(me.rank) : []), ...capsForResults(results)])]
+      const prize = (placed ? (me.rank === 1 ? 100 : me.rank === 2 ? 50 : me.rank === 3 ? 25 : 0) : 0) + (played === FIXTURES ? 10 : 0)
+      useRewardsStore.getState().leagueResult({ key, rank: me.rank, players: r.players, pts: me.pts, caps, money: prize, placed })
     } catch { /* try again next time */ }
   },
 
